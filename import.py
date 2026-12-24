@@ -2,14 +2,14 @@ import json, os, urllib.request, gzip, unicodedata
 from collections import defaultdict
 root=os.environ.get('DATA_DIR','/data'); os.makedirs(root,exist_ok=True)
 for lang,name in [('fr','French'),('en','English'),('es','Spanish')]:
- dest=f'{root}/{lang}.json'
+ dest=f'{root}/{lang}.v2.json'
  if os.path.exists(dest): continue
  url=os.environ.get('DICT_'+lang.upper(),f'https://kaikki.org/dictionary/{name}/kaikki.org-dictionary-{name}.jsonl.gz')
  print('Import',lang,url,flush=True); out=defaultdict(list)
  def add(w,lemma,tags,pos):
   w=unicodedata.normalize('NFC',w).upper(); tags=set(tags)
   if not 5<=len(w)<=9 or not w.isalpha():return
-  a=dict(lemma=lemma.upper(),conjugated=pos=='verb' and ('form-of' in tags or bool(tags&{'first-person','second-person','third-person','past','present','future','imperative','subjunctive','indicative'})) and 'infinitive' not in tags,participle=bool(tags&{'participle','past-participle','present-participle'}) or pos=='participle',proper=pos=='name',plural='plural' in tags,gender=bool(tags&{'feminine','masculine'}) and 'form-of' in tags)
+  a=dict(pos=pos,lemma=lemma.upper(),conjugated=pos=='verb' and ('form-of' in tags or bool(tags&{'first-person','second-person','third-person','past','present','future','imperative','subjunctive','indicative'})) and 'infinitive' not in tags,participle=bool(tags&{'participle','past-participle','present-participle'}) or pos=='participle',proper=pos=='name',plural='plural' in tags,gender=bool(tags&{'feminine','masculine'}) and 'form-of' in tags)
   if a not in out[w]:out[w].append(a)
  with urllib.request.urlopen(url,timeout=120) as response:
   source=gzip.GzipFile(fileobj=response) if url.endswith('.gz') else response
