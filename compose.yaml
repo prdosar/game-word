@@ -1,0 +1,26 @@
+services:
+  dictionary:
+    image: python:3.12-alpine
+    command: ["python", "-u", "/app/import.py"]
+    volumes:
+      - ./import.py:/app/import.py:ro
+      - dictionary:/data
+    environment:
+      DATA_DIR: /data
+  gameword:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      dictionary:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${GAMEWORD_PORT:-5300}:8080"
+    volumes:
+      - dictionary:/data:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  dictionary:
